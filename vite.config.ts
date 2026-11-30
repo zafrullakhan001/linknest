@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 import { phpDevServerPlugin } from './scripts/vite-php-dev-plugin.mjs';
 import {
   LINKNEST_CHUNK_SIZE_WARNING_LIMIT_KB,
+  linknestBlaPlugins,
   linknestBuildLogger,
   linknestRollupOnWarn,
 } from './scripts/vite-build-shared';
@@ -382,7 +383,8 @@ export default defineConfig(async ({ mode, command }) => {
         // Optimize JSX runtime
         jsxRuntime: 'automatic',
         // Fast Refresh is enabled by default in dev mode for React 19
-      })
+      }),
+      ...linknestBlaPlugins(command),
     ],
     define: {
       'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
