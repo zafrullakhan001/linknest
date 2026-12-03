@@ -1130,16 +1130,23 @@ export const TileDetail: React.FC<TileDetailProps> = ({
     const [showBrowserMenu, setShowBrowserMenu] = useState<Record<string, boolean>>({});
     /** Phone: which link's action row is open. One at a time, closed by tapping elsewhere. */
     const [mobileLinkActionsId, setMobileLinkActionsId] = useState<string | null>(null);
+    /** Phone: page-level View switcher and one section's layout switcher. */
+    const [mobilePageViewOpen, setMobilePageViewOpen] = useState(false);
+    const [mobileSectionViewId, setMobileSectionViewId] = useState<string | null>(null);
     useEffect(() => {
-        if (!mobileLinkActionsId) return;
+        if (!mobileLinkActionsId && !mobilePageViewOpen && !mobileSectionViewId) return;
         const close = (event: PointerEvent) => {
             const target = event.target;
-            if (target instanceof Element && target.closest('[data-link-actions]')) return;
-            setMobileLinkActionsId(null);
+            const inside = (selector: string) => target instanceof Element && !!target.closest(selector);
+            if (!inside('[data-link-actions]')) setMobileLinkActionsId(null);
+            if (!inside('[data-view-tools]')) {
+                setMobilePageViewOpen(false);
+                setMobileSectionViewId(null);
+            }
         };
         document.addEventListener('pointerdown', close);
         return () => document.removeEventListener('pointerdown', close);
-    }, [mobileLinkActionsId]);
+    }, [mobileLinkActionsId, mobilePageViewOpen, mobileSectionViewId]);
     const [browserMenuPosition, setBrowserMenuPosition] = useState<Record<string, { x: number; y: number }>>({});
     const [saveBrowserForLink, setSaveBrowserForLink] = useState<Record<string, boolean>>({});
     const [selectedBrowserForLink, setSelectedBrowserForLink] = useState<Record<string, string>>({});
@@ -7728,10 +7735,30 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                         )}
                                     </div>
 
-                                    {/* View Layout Toggle */}
-                                    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 w-full lg:w-auto">
+                                    {/* View Layout Toggle. On a phone this is a chip until opened — the full strip scrolls and eats the row. */}
+                                    <div data-view-tools="" className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 w-full lg:w-auto">
+                                        {isMobile && (
+                                            <button
+                                                type="button"
+                                                aria-expanded={mobilePageViewOpen}
+                                                aria-label={mobilePageViewOpen ? 'Hide view options' : 'Show view options'}
+                                                title={mobilePageViewOpen ? 'Hide view' : 'View'}
+                                                onClick={() => {
+                                                    setMobilePageViewOpen((open) => !open);
+                                                    setMobileSectionViewId(null);
+                                                }}
+                                                className={`ln-icon-btn inline-flex items-center justify-center w-7 h-7 rounded-md touch-manipulation border border-brand-500/40 bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-100 dark:border-brand-500/50 ${
+                                                    mobilePageViewOpen ? 'bg-brand-100 text-brand-700 ring-2 ring-brand-500/40 dark:bg-brand-900 dark:text-white' : ''
+                                                }`}
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5" aria-hidden>
+                                                    <path d="M2 4.5A2.5 2.5 0 014.5 2h11a2.5 2.5 0 010 5h-11A2.5 2.5 0 012 4.5zM2 10a2.5 2.5 0 012.5-2.5h11a2.5 2.5 0 010 5h-11A2.5 2.5 0 012 10zM4.5 13.5A2.5 2.5 0 002 16a2.5 2.5 0 002.5 2.5h11a2.5 2.5 0 000-5h-11z" />
+                                                </svg>
+                                            </button>
+                                        )}
+                                        <div className={`${isMobile && !mobilePageViewOpen ? 'hidden' : 'contents'}`}>
                                         <span className="text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">View:</span>
-                                        <div className="flex items-center gap-0.5 sm:gap-1 bg-slate-100 dark:bg-slate-800 rounded-lg p-1 min-w-0 overflow-x-auto">
+                                        <div className="flex flex-wrap sm:flex-nowrap items-center gap-0.5 sm:gap-1 bg-slate-100 dark:bg-slate-800 rounded-lg p-1 min-w-0 sm:overflow-x-auto">
                                             <button
                                                 type="button"
                                                 onClick={() => setViewLayout('stacked')}
@@ -7854,6 +7881,7 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                             </svg>
                                             <span className="hidden sm:inline">{syncSectionViews ? 'Sections follow top' : 'Per-section views'}</span>
                                         </button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -8970,7 +8998,7 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                             {({ attributes: sectionDragAttrs, listeners: sectionDragListeners }) => (
                                             <>
                                             {/* Section Title + per-section link view toggle */}
-                                            <div className={`flex items-start justify-between gap-3 ${sectionLinkLayout === 'compact' || isQrLayout ? 'mb-3' : 'mb-5'}`}>
+                                            <div className={`flex flex-wrap items-start justify-between gap-2 sm:gap-3 ${isMobile || sectionLinkLayout === 'compact' || isQrLayout ? 'mb-3' : 'mb-5'}`}>
                                                 <div className="flex items-start gap-1 min-w-0 flex-1">
                                                 {canReorderSections && (
                                                     <ViewModeDragHandle
@@ -9119,11 +9147,37 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                         }
                                                     />
                                                 )}
+                                                {!shouldForceStacked && isMobile && (
+                                                    <button
+                                                        type="button"
+                                                        data-view-tools=""
+                                                        aria-expanded={mobileSectionViewId === section.id}
+                                                        aria-label={mobileSectionViewId === section.id ? 'Hide section view' : 'Show section view'}
+                                                        title={mobileSectionViewId === section.id ? 'Hide view' : 'Section view'}
+                                                        onClick={(e) => {
+                                                            e.preventDefault();
+                                                            e.stopPropagation();
+                                                            setMobileSectionViewId((current) => (current === section.id ? null : section.id));
+                                                            setMobilePageViewOpen(false);
+                                                        }}
+                                                        className={`ln-icon-btn inline-flex items-center justify-center w-7 h-7 rounded-md touch-manipulation border border-brand-500/40 bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-100 dark:border-brand-500/50 ${
+                                                            mobileSectionViewId === section.id ? 'bg-brand-100 text-brand-700 ring-2 ring-brand-500/40 dark:bg-brand-900 dark:text-white' : ''
+                                                        }`}
+                                                    >
+                                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5" aria-hidden>
+                                                            <path d="M2 4.5A2.5 2.5 0 014.5 2h11a2.5 2.5 0 010 5h-11A2.5 2.5 0 012 4.5zM2 10a2.5 2.5 0 012.5-2.5h11a2.5 2.5 0 010 5h-11A2.5 2.5 0 012 10zM4.5 13.5A2.5 2.5 0 002 16a2.5 2.5 0 002.5 2.5h11a2.5 2.5 0 000-5h-11z" />
+                                                        </svg>
+                                                    </button>
+                                                )}
+                                                </div>
                                                 {!shouldForceStacked && (
                                                     <div
+                                                        data-view-tools=""
                                                         className={`flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5 shrink-0 ${
-                                                            syncSectionViews ? 'opacity-60' : ''
-                                                        }`}
+                                                            isMobile
+                                                                ? (mobileSectionViewId === section.id ? 'basis-full order-last' : 'hidden')
+                                                                : ''
+                                                        } ${syncSectionViews ? 'opacity-60' : ''}`}
                                                         title={syncSectionViews
                                                             ? 'Following top View — click a layout to unlock per-section control'
                                                             : 'Link layout for this section'}
@@ -9226,7 +9280,6 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                         )}
                                                     </div>
                                                 )}
-                                                </div>
                                             </div>
 
                                             {/* Links and Rich Text */}
@@ -9845,13 +9898,13 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                                             e.stopPropagation();
                                                                             setMobileLinkActionsId((current) => (current === link.id ? null : link.id));
                                                                         }}
-                                                                        className={`shrink-0 self-center inline-flex items-center justify-center min-w-11 min-h-11 rounded-lg touch-manipulation text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-700 ${
+                                                                        className={`ln-icon-btn shrink-0 self-center inline-flex items-center justify-center w-7 h-7 rounded-md touch-manipulation border border-brand-500/40 bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-100 dark:border-brand-500/50 ${
                                                                             mobileLinkActionsId === link.id
-                                                                                ? 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-100'
+                                                                                ? 'bg-brand-100 text-brand-700 ring-2 ring-brand-500/40 dark:bg-brand-900 dark:text-white'
                                                                                 : ''
                                                                         } ${isGridCards ? 'mx-auto' : ''}`}
                                                                     >
-                                                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5" aria-hidden>
+                                                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5" aria-hidden>
                                                                             <path d="M6 10a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM11.5 10a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM17 10a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
                                                                         </svg>
                                                                     </button>
@@ -10021,10 +10074,10 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                                 <div
                                                                     className={
                                                                         actionBarInFlow
-                                                                            ? `flex flex-wrap items-center gap-0.5 w-fit max-w-full bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm p-0.5 rounded-lg border border-slate-200/50 dark:border-slate-700/50 ${
+                                                                            ? `flex flex-wrap items-center gap-0.5 w-fit max-w-full backdrop-blur-sm p-0.5 rounded-lg border ${
                                                                                 isMobile
-                                                                                    ? `mt-1 [&_button]:inline-flex [&_button]:items-center [&_button]:justify-center [&_button]:min-w-11 [&_button]:min-h-11 ${isGridCards ? 'mx-auto' : ''}`
-                                                                                    : 'mt-1 pointer-events-none group-hover:pointer-events-auto focus-within:pointer-events-auto'
+                                                                                    ? `mt-1 bg-brand-50 border-brand-500/30 dark:bg-brand-900/40 dark:border-brand-500/40 [&_button]:inline-flex [&_button]:items-center [&_button]:justify-center [&_button]:min-w-8 [&_button]:min-h-8 ${isGridCards ? 'mx-auto' : ''}`
+                                                                                    : 'mt-1 bg-white/95 dark:bg-slate-800/95 border-slate-200/50 dark:border-slate-700/50 pointer-events-none group-hover:pointer-events-auto focus-within:pointer-events-auto'
                                                                             }`
                                                                             : 'contents'
                                                                     }

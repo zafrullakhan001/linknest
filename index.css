@@ -222,9 +222,10 @@ html:not(.ln-branding-ready) nav.linknest-nav {
     min-width: 44px;
   }
 
-  /* Compact icon controls (emoji clear, inline toolbars) keep their own size */
+  /* Compact icon controls (emoji clear, inline toolbars, link actions) keep their own size */
   button.ln-icon-btn,
-  a.ln-icon-btn {
+  a.ln-icon-btn,
+  [data-link-actions] button {
     min-height: 0;
     min-width: 0;
   }
