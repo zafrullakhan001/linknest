@@ -2288,18 +2288,10 @@ export const MobileTileView: React.FC<MobileTileViewProps> = ({
         actions={actionSheetActions}
       />
 
-      {/* Primary create action — the desktop "New Space" button never rendered
-          below 768px, so phones had no way to create a space. */}
-      {showCreateFab && !isNonGridTab(activeTab) && (
+      {/* Same rule as the desktop button: guests do not get a create action. */}
+      {showCreateFab && isAuthenticated && !isNonGridTab(activeTab) && (
         <MobileCreateFab
-          onClick={() => {
-            if (onCreateTile) {
-              onCreateTile();
-              return;
-            }
-            if (!isAuthenticated && onLoginClick) onLoginClick();
-          }}
-          requiresAuth={!isAuthenticated}
+          onClick={() => onCreateTile?.()}
         />
       )}
 

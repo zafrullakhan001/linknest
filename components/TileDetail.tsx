@@ -1891,7 +1891,12 @@ export const TileDetail: React.FC<TileDetailProps> = ({
         if (section.forceStackedView || section.ignoreSideBySide) return 'stacked';
         const layout = syncSectionViews ? viewLayout : (sectionLinkLayouts[section.id] || viewLayout);
         if (layout === 'qr' && !isLinkActionAllowed('qr')) {
-            return 'side-by-side';
+            return isMobile ? 'stacked' : 'side-by-side';
+        }
+        // Columns and grid cards are too tight on a phone. Show a stacked list
+        // without rewriting the saved desktop preference.
+        if (isMobile && (layout === 'side-by-side' || layout === 'grid')) {
+            return 'stacked';
         }
         return layout;
     };
@@ -6970,6 +6975,9 @@ export const TileDetail: React.FC<TileDetailProps> = ({
     const useVerticalTabs = !isMobile && tabNavLayout === 'vertical' && displayTabs.length > 0;
     const useVerticalTabsDocked = useVerticalTabs && !verticalTabsFloating;
     const useMobileTabHamburger = isMobile && displayTabs.length >= 2;
+    // Columns and grid are hidden on a phone; treat a saved choice as stacked for the toolbar.
+    const pageLinkLayout: ViewLayoutMode =
+        isMobile && (viewLayout === 'side-by-side' || viewLayout === 'grid') ? 'stacked' : viewLayout;
     const showTabNavLayoutToggle = !isMobile && displayTabs.length >= 2;
     const canViewReorder =
         tile.canEdit === true &&
@@ -7762,13 +7770,13 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                             <button
                                                 type="button"
                                                 onClick={() => setViewLayout('stacked')}
-                                                className={`px-2 sm:px-3 py-1.5 text-xs font-medium rounded-md transition-all shrink-0 ${viewLayout === 'stacked'
+                                                className={`px-2 sm:px-3 py-1.5 text-xs font-medium rounded-md transition-all shrink-0 ${pageLinkLayout === 'stacked'
                                                     ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 shadow-sm'
                                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                                                     }`}
                                                 title="Stacked list — links appear vertically (combine with side-by-side sections)"
                                                 aria-label="Stacked list view"
-                                                aria-pressed={viewLayout === 'stacked'}
+                                                aria-pressed={pageLinkLayout === 'stacked'}
                                             >
                                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
                                                     <path d="M2 4.5A2.5 2.5 0 014.5 2h11a2.5 2.5 0 010 5h-11A2.5 2.5 0 012 4.5zM2 10a2.5 2.5 0 012.5-2.5h11a2.5 2.5 0 010 5h-11A2.5 2.5 0 012 10zM4.5 13.5A2.5 2.5 0 002 16a2.5 2.5 0 002.5 2.5h11a2.5 2.5 0 000-5h-11z" />
@@ -7792,6 +7800,7 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                     <path d="M2 4.5A2.5 2.5 0 014.5 2h3A2.5 2.5 0 0110 4.5v11A2.5 2.5 0 017.5 18h-3A2.5 2.5 0 012 15.5v-11zM10.5 2A2.5 2.5 0 0013 4.5v11a2.5 2.5 0 01-2.5 2.5H13a2.5 2.5 0 002.5-2.5v-11A2.5 2.5 0 0013 2h-.5z" />
                                                 </svg>
                                             </button>
+                                            {!isMobile && (
                                             <button
                                                 type="button"
                                                 onClick={() => setViewLayout('grid')}
@@ -7807,6 +7816,7 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                     <path fillRule="evenodd" d="M4.25 2A2.25 2.25 0 002 4.25v2.5A2.25 2.25 0 004.25 9h2.5A2.25 2.25 0 009 6.75v-2.5A2.25 2.25 0 006.75 2h-2.5zm0 9A2.25 2.25 0 002 13.25v2.5A2.25 2.25 0 004.25 18h2.5A2.25 2.25 0 009 15.75v-2.5A2.25 2.25 0 006.75 11h-2.5zm9-9A2.25 2.25 0 0011 4.25v2.5A2.25 2.25 0 0013.25 9h2.5A2.25 2.25 0 0018 6.75v-2.5A2.25 2.25 0 0015.75 2h-2.5zm0 9A2.25 2.25 0 0011 13.25v2.5A2.25 2.25 0 0013.25 18h2.5A2.25 2.25 0 0018 15.75v-2.5A2.25 2.25 0 0015.75 11h-2.5z" clipRule="evenodd" />
                                                 </svg>
                                             </button>
+                                            )}
                                             <button
                                                 type="button"
                                                 onClick={() => setViewLayout('compact')}
@@ -9198,6 +9208,8 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                                 <path d="M2 4.5A2.5 2.5 0 014.5 2h11a2.5 2.5 0 010 5h-11A2.5 2.5 0 012 4.5zM2 10a2.5 2.5 0 012.5-2.5h11a2.5 2.5 0 010 5h-11A2.5 2.5 0 012 10zM4.5 13.5A2.5 2.5 0 002 16a2.5 2.5 0 002.5 2.5h11a2.5 2.5 0 000-5h-11z" />
                                                             </svg>
                                                         </button>
+                                                        {!isMobile && (
+                                                        <>
                                                         <button
                                                             type="button"
                                                             onClick={() => setSectionLinkLayout(section.id, 'side-by-side')}
@@ -9228,6 +9240,8 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                                 <path fillRule="evenodd" d="M4.25 2A2.25 2.25 0 002 4.25v2.5A2.25 2.25 0 004.25 9h2.5A2.25 2.25 0 009 6.75v-2.5A2.25 2.25 0 006.75 2h-2.5zm0 9A2.25 2.25 0 002 13.25v2.5A2.25 2.25 0 004.25 18h2.5A2.25 2.25 0 009 15.75v-2.5A2.25 2.25 0 006.75 11h-2.5zm9-9A2.25 2.25 0 0011 4.25v2.5A2.25 2.25 0 0013.25 9h2.5A2.25 2.25 0 0018 6.75v-2.5A2.25 2.25 0 0015.75 2h-2.5zm0 9A2.25 2.25 0 0011 13.25v2.5A2.25 2.25 0 0013.25 18h2.5A2.25 2.25 0 0018 15.75v-2.5A2.25 2.25 0 0015.75 11h-2.5z" clipRule="evenodd" />
                                                             </svg>
                                                         </button>
+                                                        </>
+                                                        )}
                                                         <button
                                                             type="button"
                                                             onClick={() => setSectionLinkLayout(section.id, 'compact')}
@@ -9890,18 +9904,10 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                                             e.stopPropagation();
                                                                             setLinkActionsId((current) => (current === link.id ? null : link.id));
                                                                         }}
-                                                                        className={`ln-icon-btn shrink-0 self-center inline-flex items-center justify-center w-7 h-7 rounded-md touch-manipulation ${
-                                                                            isMobile
-                                                                                ? `border border-brand-500/40 bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-100 dark:border-brand-500/50 ${
-                                                                                    linkActionsId === link.id
-                                                                                        ? 'bg-brand-100 text-brand-700 ring-2 ring-brand-500/40 dark:bg-brand-900 dark:text-white'
-                                                                                        : ''
-                                                                                }`
-                                                                                : `border border-slate-200 bg-white text-slate-400 hover:bg-slate-50 hover:text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200 ${
-                                                                                    linkActionsId === link.id
-                                                                                        ? 'bg-slate-100 text-slate-600 ring-2 ring-slate-300 dark:bg-slate-700 dark:text-slate-100 dark:ring-slate-500'
-                                                                                        : ''
-                                                                                }`
+                                                                        className={`ln-icon-btn shrink-0 self-center inline-flex items-center justify-center w-7 h-7 rounded-md touch-manipulation border border-slate-200 bg-white text-slate-400 hover:bg-slate-50 hover:text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200 ${
+                                                                            linkActionsId === link.id
+                                                                                ? 'bg-slate-100 text-slate-600 ring-2 ring-slate-300 dark:bg-slate-700 dark:text-slate-100 dark:ring-slate-500'
+                                                                                : ''
                                                                         } ${isGridCards ? 'mx-auto' : ''}`}
                                                                     >
                                                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5" aria-hidden>
@@ -10061,13 +10067,13 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                                 {showLinkActionBar && linkActionsId === link.id && (
                                                                 <div
                                                                     data-link-actions=""
-                                                                    className="relative z-0 w-full min-w-0"
+                                                                    className={`relative z-0 w-full min-w-0 flex ${isGridCards ? 'justify-center' : 'justify-end'}`}
                                                                 >
                                                                 <div
-                                                                    className={`flex flex-wrap items-center gap-0.5 w-fit max-w-full backdrop-blur-sm p-0.5 rounded-lg border mt-1 ${
+                                                                    className={`flex flex-wrap items-center justify-end gap-0.5 w-fit max-w-full backdrop-blur-sm p-0.5 rounded-lg border mt-1 bg-white/95 dark:bg-slate-800/95 border-slate-200/50 dark:border-slate-700/50 ${
                                                                         isMobile
-                                                                            ? `bg-brand-50 border-brand-500/30 dark:bg-brand-900/40 dark:border-brand-500/40 [&_button]:inline-flex [&_button]:items-center [&_button]:justify-center [&_button]:min-w-8 [&_button]:min-h-8 ${isGridCards ? 'mx-auto' : ''}`
-                                                                            : `bg-white/95 dark:bg-slate-800/95 border-slate-200/50 dark:border-slate-700/50 ${isGridCards ? 'mx-auto' : ''}`
+                                                                            ? '[&_button]:inline-flex [&_button]:items-center [&_button]:justify-center [&_button]:min-w-8 [&_button]:min-h-8'
+                                                                            : ''
                                                                     }`}
                                                                 >
                                                                     {showEditAction && activeViewTab && (
