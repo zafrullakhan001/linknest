@@ -1128,6 +1128,18 @@ export const TileDetail: React.FC<TileDetailProps> = ({
 
     // State for browser selection menu (keyed by link ID)
     const [showBrowserMenu, setShowBrowserMenu] = useState<Record<string, boolean>>({});
+    /** Phone: which link's action row is open. One at a time, closed by tapping elsewhere. */
+    const [mobileLinkActionsId, setMobileLinkActionsId] = useState<string | null>(null);
+    useEffect(() => {
+        if (!mobileLinkActionsId) return;
+        const close = (event: PointerEvent) => {
+            const target = event.target;
+            if (target instanceof Element && target.closest('[data-link-actions]')) return;
+            setMobileLinkActionsId(null);
+        };
+        document.addEventListener('pointerdown', close);
+        return () => document.removeEventListener('pointerdown', close);
+    }, [mobileLinkActionsId]);
     const [browserMenuPosition, setBrowserMenuPosition] = useState<Record<string, { x: number; y: number }>>({});
     const [saveBrowserForLink, setSaveBrowserForLink] = useState<Record<string, boolean>>({});
     const [selectedBrowserForLink, setSelectedBrowserForLink] = useState<Record<string, string>>({});
@@ -9334,8 +9346,11 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                         const isGridCards = sectionLinkLayout === 'grid';
                                                         const isCompact = sectionLinkLayout === 'compact';
                                                         const isQrView = sectionLinkLayout === 'qr';
-                                                        // Signed-in: list/compact put actions under the title. Guests keep the corner overlay.
-                                                        const actionBarBelowTitle = !!isAuthenticated && !isGridCards;
+                                                        // Phone: actions sit under the link. A corner overlay covers the title on a
+                                                        // narrow row, and a stuck touch hover makes that bar take the tap.
+                                                        // Desktop signed-in list/compact: same, revealed on hover. Guests and grid cards keep the corner overlay.
+                                                        const actionBarInFlow = isMobile || (!!isAuthenticated && !isGridCards);
+                                                        const actionBarBelowTitle = actionBarInFlow && !isGridCards;
                                                         const showNotesAction = isLinkActionAllowed('notes') && shouldShowLinkNotes(link);
                                                         const showInfoAction = shouldOpenInfoDialog(link);
                                                         const showFavoriteAction = isLinkActionAllowed('favorite');
@@ -9347,7 +9362,7 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                             (link.url.startsWith('http://') || link.url.startsWith('https://')) &&
                                                             !isSshLinkUrl(link.url) &&
                                                             !isVncLinkUrl(link.url);
-                                                        const showMobileAction = isLinkActionAllowed('mobile') && !!link.url;
+                                                        const showMobileAction = !isMobile && isLinkActionAllowed('mobile') && !!link.url;
                                                         const showQrAction = isLinkActionAllowed('qr');
                                                         const showEditAction = canQuickEditLinks;
                                                         const showCloneAction = canQuickCloneLinks;
@@ -9818,6 +9833,29 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                                         })()}
                                                                     </div>
                                                                 </a>
+                                                                {isMobile && showLinkActionBar && (
+                                                                    <button
+                                                                        type="button"
+                                                                        data-link-actions=""
+                                                                        aria-expanded={mobileLinkActionsId === link.id}
+                                                                        aria-label={mobileLinkActionsId === link.id ? 'Hide link actions' : 'Show link actions'}
+                                                                        title={mobileLinkActionsId === link.id ? 'Hide actions' : 'Actions'}
+                                                                        onClick={(e) => {
+                                                                            e.preventDefault();
+                                                                            e.stopPropagation();
+                                                                            setMobileLinkActionsId((current) => (current === link.id ? null : link.id));
+                                                                        }}
+                                                                        className={`shrink-0 self-center inline-flex items-center justify-center min-w-11 min-h-11 rounded-lg touch-manipulation text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-700 ${
+                                                                            mobileLinkActionsId === link.id
+                                                                                ? 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-100'
+                                                                                : ''
+                                                                        } ${isGridCards ? 'mx-auto' : ''}`}
+                                                                    >
+                                                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5" aria-hidden>
+                                                                            <path d="M6 10a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM11.5 10a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM17 10a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
+                                                                        </svg>
+                                                                    </button>
+                                                                )}
                                                                 </div>
 
                                                                 {/* Browser Selection Menu - Rendered via Portal */}
@@ -9967,11 +10005,14 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                                     document.body
                                                                 )}
 
-                                                                {showLinkActionBar && (
+                                                                {showLinkActionBar && (!isMobile || mobileLinkActionsId === link.id) && (
                                                                 <div
+                                                                    data-link-actions=""
                                                                     className={
-                                                                        actionBarBelowTitle
-                                                                            ? 'w-full min-w-0 max-h-0 overflow-hidden opacity-0 transition-[max-height,opacity] duration-200 ease-out group-hover:max-h-32 group-hover:opacity-100 focus-within:max-h-32 focus-within:opacity-100'
+                                                                        actionBarInFlow
+                                                                            ? (isMobile
+                                                                                ? 'relative z-0 w-full min-w-0'
+                                                                                : 'w-full min-w-0 max-h-0 overflow-hidden opacity-0 transition-[max-height,opacity] duration-200 ease-out group-hover:max-h-32 group-hover:opacity-100 focus-within:max-h-32 focus-within:opacity-100')
                                                                             : `absolute z-20 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all duration-200 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm p-0.5 rounded-lg border border-slate-200/50 dark:border-slate-700/50 pointer-events-none group-hover:pointer-events-auto ${
                                                                                 isGridCards || isCompact ? 'top-1 right-1' : 'top-1.5 right-1.5'
                                                                             }`
@@ -9979,8 +10020,12 @@ export const TileDetail: React.FC<TileDetailProps> = ({
                                                                 >
                                                                 <div
                                                                     className={
-                                                                        actionBarBelowTitle
-                                                                            ? 'flex flex-wrap items-center gap-0.5 mt-1 w-fit max-w-full bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm p-0.5 rounded-lg border border-slate-200/50 dark:border-slate-700/50 pointer-events-none group-hover:pointer-events-auto focus-within:pointer-events-auto'
+                                                                        actionBarInFlow
+                                                                            ? `flex flex-wrap items-center gap-0.5 w-fit max-w-full bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm p-0.5 rounded-lg border border-slate-200/50 dark:border-slate-700/50 ${
+                                                                                isMobile
+                                                                                    ? `mt-1 [&_button]:inline-flex [&_button]:items-center [&_button]:justify-center [&_button]:min-w-11 [&_button]:min-h-11 ${isGridCards ? 'mx-auto' : ''}`
+                                                                                    : 'mt-1 pointer-events-none group-hover:pointer-events-auto focus-within:pointer-events-auto'
+                                                                            }`
                                                                             : 'contents'
                                                                     }
                                                                 >
